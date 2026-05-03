@@ -2,7 +2,7 @@
 
 The Librarian is an open-source control plane for batch PDF accessibility remediation. It queues documents, runs a scaffold-first authoring pipeline, captures machine-readable evidence, and lets a persistent librarian loop improve reusable accessibility components over time.
 
-This folder is a standalone distribution extracted from the original MVP vault. It intentionally excludes customer-specific material, corpus data, investor deck assets, runtime outputs, local databases, secrets, and smoke-test artifacts.
+Th
 
 ## What Is Included
 
