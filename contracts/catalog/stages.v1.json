@@ -1,0 +1,98 @@
+{
+  "schema": "org.the_librarian.obs.stages_catalog.v1",
+  "version": "1.0.0",
+  "stages": [
+    {
+      "name": "ingest",
+      "next": [
+        "analysis"
+      ],
+      "required_metrics": [
+        "duration_ms",
+        "bytes_in",
+        "bytes_out"
+      ]
+    },
+    {
+      "name": "analysis",
+      "next": [
+        "transcription"
+      ],
+      "required_metrics": [
+        "duration_ms",
+        "pages"
+      ]
+    },
+    {
+      "name": "transcription",
+      "next": [
+        "compose",
+        "review"
+      ],
+      "required_metrics": [
+        "duration_ms",
+        "ocr_confidence"
+      ]
+    },
+    {
+      "name": "review",
+      "next": [
+        "compose"
+      ],
+      "required_metrics": [
+        "duration_ms"
+      ]
+    },
+    {
+      "name": "compose",
+      "next": [
+        "render"
+      ],
+      "required_metrics": [
+        "duration_ms"
+      ]
+    },
+    {
+      "name": "render",
+      "next": [
+        "verify"
+      ],
+      "required_metrics": [
+        "duration_ms",
+        "pages_out"
+      ]
+    },
+    {
+      "name": "verify",
+      "next": [
+        "parity",
+        "compose",
+        "publish",
+        "review"
+      ],
+      "required_metrics": [
+        "duration_ms",
+        "issue_count"
+      ]
+    },
+    {
+      "name": "parity",
+      "next": [
+        "compose",
+        "publish",
+        "review"
+      ],
+      "required_metrics": [
+        "duration_ms",
+        "parity_score"
+      ]
+    },
+    {
+      "name": "publish",
+      "next": [],
+      "required_metrics": [
+        "duration_ms"
+      ]
+    }
+  ]
+}

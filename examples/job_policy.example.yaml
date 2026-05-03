@@ -1,0 +1,20 @@
+name: default-accessibility-remediation
+version: 1.0.0
+config:
+  max_attempts: 3
+  require_cav: true
+  require_quality_passed: true
+  require_visual_similarity_min: 0.95
+  require_text_similarity_min: 0.97
+  require_pmr_score_min: 90
+  require_pdf_ua_seed_ok: true
+  fullbleed_profile: preflight
+  fail_on:
+    - overflow
+    - missing-glyphs
+    - font-subst
+    - budget
+  budgets:
+    max_pages: 50
+    max_bytes: 52428800
+    max_ms: 900000

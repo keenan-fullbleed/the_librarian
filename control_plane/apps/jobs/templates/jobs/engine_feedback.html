@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Engine Feedback</title>
+  <style>
+    :root {
+      --bg: #f3ede3;
+      --bg-deep: #e4d5c0;
+      --panel: rgba(255, 251, 245, 0.94);
+      --ink: #18212b;
+      --muted: #5b6771;
+      --line: #dac9b4;
+      --accent: #a14e2f;
+      --accent-alt: #173d52;
+      --shadow: 0 18px 45px rgba(48, 33, 17, 0.09);
+      --radius: 18px;
+      --font-body: "Aptos", "Segoe UI Variable Text", "Segoe UI", sans-serif;
+      --font-head: "Bahnschrift", "Aptos Display", "Segoe UI Variable Display", sans-serif;
+      --font-mono: "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at top left, rgba(23, 61, 82, 0.08), transparent 28%),
+        radial-gradient(circle at top right, rgba(161, 78, 47, 0.12), transparent 32%),
+        linear-gradient(180deg, #faf6ef 0%, var(--bg) 46%, var(--bg-deep) 100%);
+    }
+    a { color: var(--accent-alt); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .page-shell { max-width: 1600px; margin: 0 auto; padding: 28px 24px 36px; }
+    .page-header { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 18px; }
+    .eyebrow { margin: 0 0 6px; text-transform: uppercase; letter-spacing: .14em; font-size: 11px; color: var(--accent-alt); font-weight: 700; }
+    h1 { margin: 0; font-family: var(--font-head); font-size: clamp(2rem, 3vw, 2.8rem); line-height: .96; letter-spacing: .02em; }
+    .lede { max-width: 72ch; margin: 10px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+    .panel { background: var(--panel); border: 1px solid rgba(184,157,125,.52); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(12px); }
+    .panel-pad { padding: 18px; }
+    .section-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 14px; }
+    .section-head h2 { margin: 0; font-family: var(--font-head); letter-spacing: .02em; }
+    .section-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .metrics-grid, .request-grid, .button-row { display: grid; gap: 12px; }
+    .metrics-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 18px; }
+    .metric-card, .request-card { padding: 14px 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.42)); border: 1px solid rgba(184,157,125,.42); }
+    .metric-card strong { display: block; font-family: var(--font-head); font-size: 28px; line-height: 1; margin-top: 8px; }
+    .metric-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+    .button-row { grid-template-columns: repeat(auto-fit, minmax(180px, max-content)); justify-content: start; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 999px; padding: 0 18px; font-weight: 700; letter-spacing: .02em; border: 1px solid transparent; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #c8653e); color: #fffaf6; }
+    .btn-secondary { background: rgba(255,255,255,.78); color: var(--accent-alt); border-color: var(--line); }
+    .request-grid { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+    .request-head { display: flex; justify-content: space-between; align-items: start; gap: 14px; margin-bottom: 10px; }
+    .request-title { margin: 0; font-family: var(--font-head); font-size: 20px; line-height: 1.05; }
+    .request-meta, .request-body, .path-list { display: grid; gap: 8px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; background: rgba(23,61,82,.08); color: var(--accent-alt); border: 1px solid rgba(184,157,125,.42); }
+    .mono { font-family: var(--font-mono); font-size: 12px; word-break: break-word; }
+    .muted { color: var(--muted); }
+    .path-list a, .path-list div { word-break: break-word; }
+    .empty-state { padding: 28px; text-align: center; color: var(--muted); }
+    @media (max-width: 900px) {
+      .page-shell { padding: 18px 14px 28px; }
+      .page-header { flex-direction: column; align-items: start; }
+      .request-grid { grid-template-columns: 1fr; }
+      .button-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Engine Team Output</p>
+        <h1>Engine Feature Requests</h1>
+        <p class="lede">Deduped librarian notes about engine frustrations, unmatched expectations, and parity-blocking limitations. This excludes prompt bugs, control-plane defects, and invalid authored Python.</p>
+      </div>
+      <div class="button-row">
+        <a class="btn btn-secondary" href="/">Back To Queue</a>
+        <a class="btn btn-secondary" href="{{ export_json_url }}">Export JSON</a>
+        <a class="btn btn-secondary" href="{{ export_ndjson_url }}">Export NDJSON</a>
+        <a class="btn btn-primary" href="{{ export_md_url }}">Export Markdown</a>
+      </div>
+    </header>
+
+    <section class="metrics-grid">
+      <div class="metric-card"><span class="metric-label">Open Requests</span><strong>{{ summary.open_count|default:"0" }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Observations</span><strong>{{ summary.observation_count|default:"0" }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Request Count</span><strong>{{ summary.request_count|default:"0" }}</strong></div>
+      <div class="metric-card"><span class="metric-label">State Path</span><div class="mono" style="margin-top:8px;">{{ summary.state_path|default:"-" }}</div></div>
+      <div class="metric-card"><span class="metric-label">Ledger Path</span><div class="mono" style="margin-top:8px;">{{ summary.ledger_path|default:"-" }}</div></div>
+      <div class="metric-card"><span class="metric-label">Markdown Path</span><div class="mono" style="margin-top:8px;">{{ summary.markdown_path|default:"-" }}</div></div>
+    </section>
+
+    <section class="panel panel-pad">
+      <div class="section-head">
+        <div>
+          <h2>Request Ledger</h2>
+          <p>Sorted by repeat count first, then recency. Each card retains sample jobs and the latest evidence paths for handoff to the engine team.</p>
+        </div>
+      </div>
+      {% if requests %}
+      <div class="request-grid">
+        {% for request in requests %}
+        <article class="request-card">
+          <div class="request-head">
+            <div>
+              <h3 class="request-title">{{ request.title|default:"Untitled" }}</h3>
+              <div class="pill-row" style="margin-top:8px;">
+                <span class="pill">{{ request.category|default:"uncategorized" }}</span>
+                <span class="pill">{{ request.severity|default:"medium" }}</span>
+                <span class="pill">seen {{ request.times_seen|default:"1" }}</span>
+                <span class="pill">{{ request.status|default:"open" }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="request-meta">
+            <div><strong>First seen:</strong> <span class="muted">{{ request.first_seen_utc|default:"-" }}</span></div>
+            <div><strong>Last seen:</strong> <span class="muted">{{ request.last_seen_utc|default:"-" }}</span></div>
+            <div><strong>Latest job:</strong> <span class="mono">{{ request.latest_job_id|default:"-" }}</span></div>
+            <div><strong>Latest phase:</strong> <span class="muted">{{ request.latest_phase|default:"-" }}</span></div>
+          </div>
+          <div class="request-body" style="margin-top:12px;">
+            {% if request.summary %}<div><strong>Summary:</strong> {{ request.summary }}</div>{% endif %}
+            {% if request.expected_behavior %}<div><strong>Expected:</strong> {{ request.expected_behavior }}</div>{% endif %}
+            {% if request.actual_behavior %}<div><strong>Actual:</strong> {{ request.actual_behavior }}</div>{% endif %}
+            {% if request.why_it_blocked_parity %}<div><strong>Parity impact:</strong> {{ request.why_it_blocked_parity }}</div>{% endif %}
+            {% if request.suggested_engine_feature %}<div><strong>Suggested engine feature:</strong> {{ request.suggested_engine_feature }}</div>{% endif %}
+            {% if request.workaround_attempted %}<div><strong>Workaround attempted:</strong> {{ request.workaround_attempted }}</div>{% endif %}
+            {% if request.workaround_outcome %}<div><strong>Workaround outcome:</strong> {{ request.workaround_outcome }}</div>{% endif %}
+          </div>
+          {% if request.sample_job_ids or request.latest_evidence_paths or request.latest_attempt_manifest_path %}
+          <div class="path-list" style="margin-top:12px;">
+            {% if request.sample_job_ids %}
+            <div><strong>Sample jobs:</strong> <span class="mono">{{ request.sample_job_ids|join:", " }}</span></div>
+            {% endif %}
+            {% if request.latest_attempt_manifest_path %}
+            <div><strong>Latest manifest:</strong> <span class="mono">{{ request.latest_attempt_manifest_path }}</span></div>
+            {% endif %}
+            {% if request.latest_evidence_paths %}
+            <div><strong>Evidence:</strong></div>
+            {% for path in request.latest_evidence_paths %}
+            <div class="mono">{{ path }}</div>
+            {% endfor %}
+            {% endif %}
+          </div>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">No engine feature requests recorded yet.</div>
+      {% endif %}
+    </section>
+  </div>
+</body>
+</html>

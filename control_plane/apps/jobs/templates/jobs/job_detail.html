@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Librarian Job {{ job.id }}</title>
+  <style>
+    body { font-family: Segoe UI, sans-serif; margin: 24px; color: #1f2937; }
+    h1, h2, h3 { margin-bottom: 8px; }
+    .mono { font-family: Consolas, monospace; font-size: 12px; }
+    .block { border: 1px solid #d1d5db; padding: 12px; margin-bottom: 14px; border-radius: 4px; }
+    .kv { margin: 4px 0; }
+    .pill { display: inline-block; padding: 2px 8px; background: #e5e7eb; border-radius: 12px; }
+    .ok { background: #dcfce7; }
+    .warn { background: #fef9c3; }
+    .err { background: #fee2e2; }
+    ul { margin: 6px 0 0 20px; }
+    li { margin-bottom: 4px; }
+    a { color: #0f4c81; }
+    form { margin: 6px 0; }
+    input, select { padding: 4px 6px; margin-right: 6px; }
+    button { padding: 4px 8px; }
+  </style>
+</head>
+<body>
+  <p><a href="/">Back to Queue</a></p>
+  <h1>Job <span class="mono">{{ job.id }}</span></h1>
+
+  {% if messages %}
+    {% for message in messages %}
+      <div class="block {% if message.tags == 'error' %}err{% elif message.tags == 'warning' %}warn{% else %}ok{% endif %}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="block">
+    <div class="kv"><strong>Status:</strong> <span class="pill">{{ job.status }}</span></div>
+    <div class="kv"><strong>Next Stage:</strong> <span class="pill">{{ job.next_stage }}</span></div>
+    <div class="kv"><strong>Blocked Reason:</strong> {{ job.blocked_reason|default:"-" }}</div>
+    <div class="kv"><strong>Source URI:</strong> <span class="mono">{{ job.source_uri }}</span></div>
+    <div class="kv"><strong>Source SHA256:</strong> <span class="mono">{{ job.source_sha256|default:"-" }}</span></div>
+    <div class="kv"><strong>Priority:</strong> {{ job.priority }}</div>
+    <div class="kv"><strong>Queue:</strong> {{ job.queue }}</div>
+    <div class="kv"><strong>Policy:</strong>
+      {% if job.policy %}{{ job.policy.name }}@{{ job.policy.version }}{% else %}-{% endif %}
+    </div>
+    <div class="kv"><strong>Created:</strong> {{ job.created_at }}</div>
+    <div class="kv"><strong>Current Attempt Manifest:</strong>
+      {% if job.current_attempt %}
+        {% if job.current_attempt_manifest.exists %}
+          <span class="mono">{{ job.current_attempt_manifest.path }}</span>
+          <br><span class="mono">a={{ job.current_attempt_manifest.artifact_count }} r={{ job.current_attempt_manifest.runtime_path_count }} s={{ job.current_attempt_manifest.stage_summary_count }}</span>
+          {% if job.current_attempt_manifest.stage_names %}
+          <br><span class="mono">{{ job.current_attempt_manifest.stage_names|join:", " }}</span>
+          {% endif %}
+        {% else %}
+          <span class="mono">{{ job.current_attempt_manifest.path }}</span>
+          <br><span class="mono">missing</span>
+        {% endif %}
+      {% else %}
+        -
+      {% endif %}
+    </div>
+    <div class="kv"><strong>Best Attempt Manifest:</strong>
+      {% if job.best_attempt %}
+        {% if job.best_attempt_manifest.exists %}
+          <span class="mono">{{ job.best_attempt_manifest.path }}</span>
+          <br><span class="mono">a={{ job.best_attempt_manifest.artifact_count }} r={{ job.best_attempt_manifest.runtime_path_count }} s={{ job.best_attempt_manifest.stage_summary_count }}</span>
+          {% if job.best_attempt_manifest.stage_names %}
+          <br><span class="mono">{{ job.best_attempt_manifest.stage_names|join:", " }}</span>
+          {% endif %}
+        {% else %}
+          <span class="mono">{{ job.best_attempt_manifest.path }}</span>
+          <br><span class="mono">missing</span>
+        {% endif %}
+      {% else %}
+        -
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="block">
+    <h2>Review Controls</h2>
+    <form method="post" action="/jobs/{{ job.id }}/actions/review_start">
+      {% csrf_token %}
+      <input type="text" name="reason" placeholder="review reason" value="manual_review_start">
+      <select name="next_stage">
+        <option value="">next_stage (current)</option>
+        <option value="ingest">ingest</option>
+        <option value="analysis">analysis</option>
+        <option value="verify">verify</option>
+      </select>
+      <button type="submit">Start Review</button>
+    </form>
+
+    <form method="post" action="/jobs/{{ job.id }}/actions/review_approve">
+      {% csrf_token %}
+      <input type="text" name="note" placeholder="approval note">
+      <select name="next_stage">
+        <option value="">resume stage (current)</option>
+        <option value="ingest">ingest</option>
+        <option value="analysis">analysis</option>
+        <option value="verify">verify</option>
+      </select>
+      <button type="submit">Approve Review</button>
+    </form>
+
+    <form method="post" action="/jobs/{{ job.id }}/actions/review_reject">
+      {% csrf_token %}
+      <input type="text" name="note" placeholder="reject note" value="Review rejected">
+      <select name="next_stage">
+        <option value="">retain checkpoint</option>
+        <option value="ingest">ingest</option>
+        <option value="analysis">analysis</option>
+        <option value="verify">verify</option>
+      </select>
+      <button type="submit">Reject Review</button>
+    </form>
+
+    <form method="post" action="/jobs/{{ job.id }}/actions/resume">
+      {% csrf_token %}
+      <select name="next_stage">
+        <option value="">resume at checkpoint</option>
+        <option value="ingest">ingest</option>
+        <option value="analysis">analysis</option>
+        <option value="verify">verify</option>
+      </select>
+      <button type="submit">Resume Job</button>
+    </form>
+  </div>
+
+  <div class="block">
+    <h2>Execution Controls</h2>
+    <form method="post" action="/jobs/{{ job.id }}/actions/process_now">
+      {% csrf_token %}
+      <input type="text" name="runner_binary" value="fullbleed" placeholder="runner binary">
+      <label><input type="checkbox" name="enable_orchestrator" value="1"> enable model orchestrator</label>
+      <input type="text" name="orchestrator_provider" value="codex-cli" placeholder="orchestrator provider">
+      <input type="text" name="orchestrator_model" value="gpt-5.3-codex" placeholder="orchestrator model">
+      <label><input type="checkbox" name="compliance_warn_needs_review" value="1" checked> warn->needs_review</label>
+      <label><input type="checkbox" name="enforce_compliance" value="1"> enforce compliance</label>
+      <label><input type="checkbox" name="skip_fullbleed" value="1"> skip fullbleed</label>
+      <button type="submit">Process Now</button>
+    </form>
+  </div>
+
+  <div class="block">
+    <h2>Review Artifacts</h2>
+    <ul>
+      {% for artifact in review_artifacts %}
+      <li>
+        <span class="pill">{{ artifact.schema_id|default:"review" }}</span>
+        attempt #{{ artifact.attempt.attempt_number }}
+        <span class="mono">{{ artifact.path }}</span>
+        ({{ artifact.bytes }} bytes)
+        <a href="/api/artifacts/{{ artifact.id }}/download">download</a>
+      </li>
+      {% empty %}
+      <li>No review artifacts.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <h2>Attempts</h2>
+  {% for attempt in attempts %}
+  <div class="block">
+    <h3>{{ attempt.display.label|default:"Attempt" }} <span class="pill">{{ attempt.status }}</span></h3>
+    {% if attempt.display.detail %}
+    <div class="kv"><strong>Kind:</strong> {{ attempt.display.detail }}</div>
+    {% endif %}
+    <div class="kv"><strong>Stage:</strong> {{ attempt.stage }}</div>
+    <div class="kv"><strong>Scores:</strong> total={{ attempt.score_total|default:"-" }}, parity={{ attempt.score_parity|default:"-" }}, a11y={{ attempt.score_a11y|default:"-" }}</div>
+    <div class="kv"><strong>Manifest:</strong>
+      <span class="mono">{{ attempt.manifest_summary.path }}</span>
+      {% if attempt.manifest_summary.exists %}
+        <br><span class="mono">a={{ attempt.manifest_summary.artifact_count }} r={{ attempt.manifest_summary.runtime_path_count }} s={{ attempt.manifest_summary.stage_summary_count }}</span>
+        {% if attempt.manifest_summary.stage_names %}
+        <br><span class="mono">{{ attempt.manifest_summary.stage_names|join:", " }}</span>
+        {% endif %}
+      {% else %}
+        <br><span class="mono">missing</span>
+      {% endif %}
+    </div>
+    <div class="kv"><strong>Engine Observability:</strong>
+      {% if attempt.engine_observability.availability_mode == "verify_outputs" %}
+        <span class="pill ok">available to librarian</span>
+        <span class="pill ok">verify outputs available</span>
+      {% elif attempt.engine_observability.availability_mode == "review_inputs" %}
+        <span class="pill ok">review inputs available</span>
+      {% else %}
+        <span class="pill warn">incomplete</span>
+      {% endif %}
+      <span class="mono">verify_artifacts={{ attempt.engine_observability.verify_artifact_count }}</span>
+      <span class="mono">review_inputs={{ attempt.engine_observability.review_input_count }}</span>
+      {% if attempt.engine_observability.availability_notes %}
+        <br><span class="mono">{{ attempt.engine_observability.availability_notes|join:", " }}</span>
+      {% endif %}
+      <br><strong>Verify Stage:</strong>
+      {% if attempt.engine_observability.verify_stage_observed %}
+        <span class="pill ok">observed</span>
+      {% else %}
+        <span class="pill warn">not reached</span>
+      {% endif %}
+      <br><strong>Verify Outputs</strong>
+      <br><strong>Output PDF:</strong>
+      {% if attempt.engine_observability.output_pdf %}
+        <a href="/api/artifacts/{{ attempt.engine_observability.output_pdf.id }}/download">{{ attempt.engine_observability.output_pdf.label }}</a>
+        <span class="mono">{{ attempt.engine_observability.output_pdf.name }}</span>
+      {% else %}
+        <span class="mono">missing</span>
+      {% endif %}
+      <br><strong>Rendered Pages ({{ attempt.engine_observability.page_images|length }}):</strong>
+      {% if attempt.engine_observability.page_images %}
+        <ul>
+          {% for item in attempt.engine_observability.page_images %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Engine Reports ({{ attempt.engine_observability.engine_reports|length }}):</strong>
+      {% if attempt.engine_observability.engine_reports %}
+        <ul>
+          {% for item in attempt.engine_observability.engine_reports %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Verify Diagnostics ({{ attempt.engine_observability.diagnostics|length }}):</strong>
+      {% if attempt.engine_observability.diagnostics %}
+        <ul>
+          {% for item in attempt.engine_observability.diagnostics %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Review Inputs For Librarian</strong>
+      <br><strong>Source Pages ({{ attempt.engine_observability.source_page_images|length }}):</strong>
+      {% if attempt.engine_observability.source_page_images %}
+        <ul>
+          {% for item in attempt.engine_observability.source_page_images %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Visual Blueprint Images ({{ attempt.engine_observability.visual_blueprint_images|length }}):</strong>
+      {% if attempt.engine_observability.visual_blueprint_images %}
+        <ul>
+          {% for item in attempt.engine_observability.visual_blueprint_images %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Review Diagnostics ({{ attempt.engine_observability.review_diagnostics|length }}):</strong>
+      {% if attempt.engine_observability.review_diagnostics %}
+        <ul>
+          {% for item in attempt.engine_observability.review_diagnostics %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Librarian Introspection</strong>
+      <br><strong>Model Debug ({{ attempt.engine_observability.model_debug_artifacts|length }}):</strong>
+      {% if attempt.engine_observability.model_debug_artifacts %}
+        <ul>
+          {% for item in attempt.engine_observability.model_debug_artifacts %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Model Debug Runtime Paths ({{ attempt.engine_observability.model_debug_runtime_paths|length }}):</strong>
+      {% if attempt.engine_observability.model_debug_runtime_paths %}
+        <ul>
+          {% for item in attempt.engine_observability.model_debug_runtime_paths %}
+          <li>
+            <span class="mono">{{ item.label }}:</span>
+            <span class="mono">{{ item.path }}</span>
+            <span class="pill {% if item.exists %}ok{% else %}warn{% endif %}">{% if item.exists %}exists{% else %}missing{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Report Execution Debug ({{ attempt.engine_observability.report_materialization_debug_artifacts|length }}):</strong>
+      {% if attempt.engine_observability.report_materialization_debug_artifacts %}
+        <ul>
+          {% for item in attempt.engine_observability.report_materialization_debug_artifacts %}
+          <li>
+            <a href="/api/artifacts/{{ item.id }}/download">{{ item.label }}</a>
+            <span class="mono">{{ item.name }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Report Execution Runtime Paths ({{ attempt.engine_observability.report_materialization_runtime_paths|length }}):</strong>
+      {% if attempt.engine_observability.report_materialization_runtime_paths %}
+        <ul>
+          {% for item in attempt.engine_observability.report_materialization_runtime_paths %}
+          <li>
+            <span class="mono">{{ item.label }}:</span>
+            <span class="mono">{{ item.path }}</span>
+            <span class="pill {% if item.exists %}ok{% else %}warn{% endif %}">{% if item.exists %}exists{% else %}missing{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Authoring Workspace</strong>
+      <br><strong>Report Script:</strong>
+      {% if attempt.engine_observability.authoring_report_py %}
+        <span class="mono">{{ attempt.engine_observability.authoring_report_py.path }}</span>
+      {% else %}
+        <span class="mono">missing</span>
+      {% endif %}
+      <br><strong>Component Files ({{ attempt.engine_observability.authoring_component_files|length }}):</strong>
+      {% if attempt.engine_observability.authoring_component_files %}
+        <ul>
+          {% for item in attempt.engine_observability.authoring_component_files %}
+          <li><span class="mono">{{ item.path }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Style Files ({{ attempt.engine_observability.authoring_style_files|length }}):</strong>
+      {% if attempt.engine_observability.authoring_style_files %}
+        <ul>
+          {% for item in attempt.engine_observability.authoring_style_files %}
+          <li><span class="mono">{{ item.path }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Authoring Outputs ({{ attempt.engine_observability.authoring_outputs|length }}):</strong>
+      {% if attempt.engine_observability.authoring_outputs %}
+        <ul>
+          {% for item in attempt.engine_observability.authoring_outputs %}
+          <li><span class="mono">{{ item.label }}:</span> <span class="mono">{{ item.path }}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Scaffold Runtime Paths ({{ attempt.engine_observability.scaffold_runtime_paths|length }}):</strong>
+      {% if attempt.engine_observability.scaffold_runtime_paths %}
+        <ul>
+          {% for item in attempt.engine_observability.scaffold_runtime_paths %}
+          <li>
+            <span class="mono">{{ item.label }}:</span>
+            <span class="mono">{{ item.path }}</span>
+            <span class="pill {% if item.exists %}ok{% else %}warn{% endif %}">{% if item.exists %}exists{% else %}missing{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+      <strong>Verify Runtime Paths ({{ attempt.engine_observability.runtime_paths|length }}):</strong>
+      {% if attempt.engine_observability.runtime_paths %}
+        <ul>
+          {% for item in attempt.engine_observability.runtime_paths %}
+          <li>
+            <span class="mono">{{ item.label }}:</span>
+            <span class="mono">{{ item.path }}</span>
+            <span class="pill {% if item.exists %}ok{% else %}warn{% endif %}">{% if item.exists %}exists{% else %}missing{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <span class="mono">none</span>
+      {% endif %}
+    </div>
+
+    <div class="kv"><strong>Artifacts ({{ attempt.artifacts.count }}):</strong></div>
+    <ul>
+      {% for artifact in attempt.artifacts.all %}
+      <li>
+        <span class="pill">{{ artifact.kind }}</span>
+        <span class="mono">{{ artifact.path }}</span>
+        ({{ artifact.bytes }} bytes)
+        <a href="/api/artifacts/{{ artifact.id }}/download">download</a>
+      </li>
+      {% empty %}
+      <li>No artifacts.</li>
+      {% endfor %}
+    </ul>
+
+    <div class="kv"><strong>Issues ({{ attempt.issues.count }}):</strong></div>
+    <ul>
+      {% for issue in attempt.issues.all %}
+      <li>
+        <span class="pill">{{ issue.severity }}</span>
+        {{ issue.issue_type }}{% if issue.rule_id %} ({{ issue.rule_id }}){% endif %}: {{ issue.message|truncatechars:180 }}
+      </li>
+      {% empty %}
+      <li>No issues.</li>
+      {% endfor %}
+    </ul>
+
+    <div class="kv"><strong>Tasks ({{ attempt.tasks.count }}):</strong></div>
+    <ul>
+      {% for task in attempt.tasks.all %}
+      <li>
+        <span class="pill">{{ task.status }}</span>
+        {{ task.name }} [{{ task.stage }}]
+        retries={{ task.retry_count }}/{{ task.max_retries }}
+        {% if task.idempotency_key %}<span class="mono">{{ task.idempotency_key }}</span>{% endif %}
+      </li>
+      {% empty %}
+      <li>No tasks.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% empty %}
+  <p>No attempts yet.</p>
+  {% endfor %}
+</body>
+</html>

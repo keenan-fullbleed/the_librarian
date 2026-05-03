@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Librarian Queue</title>
+  <style>
+    :root {
+      --bg: #f3ede3;
+      --bg-deep: #e4d5c0;
+      --panel: rgba(255, 251, 245, 0.94);
+      --ink: #18212b;
+      --muted: #5b6771;
+      --line: #dac9b4;
+      --accent: #a14e2f;
+      --accent-alt: #173d52;
+      --ok: #dcf3e2;
+      --warn: #fff0c2;
+      --err: #ffdcd4;
+      --shadow: 0 18px 45px rgba(48, 33, 17, 0.09);
+      --radius: 18px;
+      --font-body: "Aptos", "Segoe UI Variable Text", "Segoe UI", sans-serif;
+      --font-head: "Bahnschrift", "Aptos Display", "Segoe UI Variable Display", sans-serif;
+      --font-mono: "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: light; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at top left, rgba(23, 61, 82, 0.08), transparent 28%),
+        radial-gradient(circle at top right, rgba(161, 78, 47, 0.12), transparent 32%),
+        linear-gradient(180deg, #faf6ef 0%, var(--bg) 46%, var(--bg-deep) 100%);
+    }
+    a { color: var(--accent-alt); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input, select { font: inherit; }
+    .page-shell { max-width: 1760px; margin: 0 auto; padding: 28px 24px 36px; }
+    .page-header { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 18px; }
+    .eyebrow { margin: 0 0 6px; text-transform: uppercase; letter-spacing: .14em; font-size: 11px; color: var(--accent-alt); font-weight: 700; }
+    h1 { margin: 0; font-family: var(--font-head); font-size: clamp(2rem, 3vw, 2.8rem); line-height: .96; letter-spacing: .02em; }
+    .lede { max-width: 78ch; margin: 10px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+    .header-meta { text-align: right; color: var(--muted); font-size: 13px; min-width: 220px; }
+    .panel { background: var(--panel); border: 1px solid rgba(184,157,125,.52); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(12px); }
+    .panel-pad { padding: 18px; }
+    .metrics-grid, .panel-stack, .message-stack, .form-grid, .cell-stack { display: grid; gap: 12px; }
+    .metrics-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }
+    .showcase-layout { display: grid; grid-template-columns: minmax(320px, 0.95fr) minmax(0, 1.45fr); gap: 18px; margin-bottom: 18px; }
+    .showcase-copy { display: grid; gap: 12px; }
+    .showcase-copy p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .showcase-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .showcase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .showcase-figure { margin: 0; padding: 12px; border-radius: 16px; border: 1px solid rgba(184,157,125,.42); background: rgba(255,255,255,.72); }
+    .showcase-figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid rgba(184,157,125,.35); background: #f4efe7; }
+    .showcase-figure figcaption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .metric-card { padding: 14px 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.42)); border: 1px solid rgba(184,157,125,.42); }
+    .metric-card strong { display: block; font-family: var(--font-head); font-size: 30px; line-height: 1; margin-top: 8px; }
+    .metric-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+    .featured { background: linear-gradient(135deg, rgba(23,61,82,.92), rgba(27,83,104,.84)); color: #f7fbfd; border-color: rgba(23,61,82,.9); }
+    .featured .metric-label, .featured strong, .featured .metric-subtle { color: #f7fbfd; }
+    .metric-subtle { margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .message { padding: 14px 16px; border-radius: 14px; border: 1px solid transparent; font-size: 14px; }
+    .message.ok { background: var(--ok); border-color: #b5d9bf; }
+    .message.warn { background: var(--warn); border-color: #e4cb83; }
+    .message.err { background: var(--err); border-color: #efb1a4; }
+    .control-grid { display: grid; grid-template-columns: minmax(620px, 780px) minmax(520px, 1fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+    .section-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 14px; }
+    .section-head h2, .section-head h3 { margin: 0; font-family: var(--font-head); letter-spacing: .02em; }
+    .section-head p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .form-row, .filters { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field span { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 700; }
+    .field input, .field select { width: 100%; min-height: 48px; border-radius: 13px; border: 1px solid var(--line); background: rgba(255,255,255,.9); padding: 11px 13px; color: var(--ink); }
+    .field input:focus, .field select:focus { outline: 2px solid rgba(161,78,47,.2); border-color: var(--accent); }
+    .span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; }
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+    .check { display: flex; align-items: flex-start; gap: 10px; min-height: 58px; padding: 12px 13px; border-radius: 13px; border: 1px solid rgba(184,157,125,.45); background: rgba(255,255,255,.72); font-size: 14px; line-height: 1.35; }
+    .check input { margin: 3px 0 0; accent-color: var(--accent); }
+    .check span { display: block; }
+    .check.compact-check { min-height: 48px; align-items: center; padding-top: 10px; padding-bottom: 10px; }
+    .check.compact-check input { margin-top: 0; }
+    .enqueue-primary { grid-template-columns: minmax(0, 1.8fr) minmax(120px, .45fr) minmax(110px, .42fr); }
+    .enqueue-secondary { grid-template-columns: minmax(0, 1.8fr) minmax(220px, .9fr); }
+    .run-primary { grid-template-columns: minmax(120px, 1fr) minmax(90px, .7fr) minmax(120px, .95fr) minmax(150px, 1.15fr) minmax(170px, 1fr); }
+    .threshold-row { grid-template-columns: repeat(5, minmax(110px, 1fr)); }
+    .model-row { grid-template-columns: minmax(150px, 1fr) minmax(170px, 1.15fr) minmax(210px, 1.45fr) minmax(110px, .65fr); }
+    .memory-row { grid-template-columns: minmax(90px, .7fr) minmax(110px, .8fr) minmax(150px, 1fr) minmax(220px, 1.35fr) minmax(200px, 1.1fr) minmax(180px, 1fr) minmax(130px, .8fr); }
+    .fresh-start-row { grid-template-columns: minmax(150px, 1fr) minmax(200px, max-content) minmax(220px, max-content); align-items: end; }
+    details { border: 1px solid rgba(184,157,125,.45); border-radius: 14px; background: rgba(255,255,255,.55); overflow: hidden; }
+    summary { cursor: pointer; padding: 13px 14px; font-weight: 700; color: var(--accent-alt); list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .details-body { padding: 0 14px 14px; }
+    .button-row, .filter-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn { min-height: 44px; border: 1px solid transparent; border-radius: 999px; padding: 0 18px; font-weight: 700; letter-spacing: .02em; cursor: pointer; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #c8653e); color: #fffaf6; box-shadow: 0 12px 24px rgba(161,78,47,.2); }
+    .btn-secondary { background: linear-gradient(135deg, var(--accent-alt), #285d76); color: #eff8fd; box-shadow: 0 12px 24px rgba(23,61,82,.18); }
+    .btn-ghost { background: rgba(255,255,255,.75); border-color: var(--line); color: var(--ink); }
+    .run-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .run-grid.summary-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .run-grid.path-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .run-card { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.72); border: 1px solid rgba(184,157,125,.38); }
+    .run-card .label { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 6px; font-weight: 700; }
+    .run-card .value { font-size: 14px; line-height: 1.45; word-break: break-word; }
+    .mono { font-family: var(--font-mono); font-size: 12px; }
+    .terminal-wrap { overflow: hidden; border-radius: var(--radius); border: 1px solid rgba(14,31,44,.92); background: #050608; box-shadow: 0 24px 50px rgba(13,18,24,.26); }
+    .terminal-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; background: linear-gradient(90deg, #0e1520, #102736); color: #dbe8ef; padding: 10px 12px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .terminal-body { margin: 0; background: #020406; color: #5ef4a6; font-family: var(--font-mono); font-size: 12px; line-height: 1.45; height: 760px; overflow-y: auto; white-space: pre-wrap; padding: 14px; }
+    .table-wrap { overflow: auto; border: 1px solid rgba(184,157,125,.45); border-radius: 16px; background: rgba(255,255,255,.52); }
+    table { width: 100%; min-width: 1320px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+    thead th { position: sticky; top: 0; z-index: 2; background: rgba(252,247,239,.97); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 11px; font-weight: 800; padding: 0; border-bottom: 1px solid #b89d7d; text-align: left; }
+    tbody td { padding: 13px 10px; vertical-align: top; border-bottom: 1px solid rgba(218,201,180,.56); }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: rgba(255,255,255,.48); }
+    .state-running td:first-child { box-shadow: inset 4px 0 0 #285d76; }
+    .state-needs_review td:first-child { box-shadow: inset 4px 0 0 #d68b1f; }
+    .state-ready td:first-child { box-shadow: inset 4px 0 0 #4a8d57; }
+    .state-failed td:first-child, .state-blocked td:first-child { box-shadow: inset 4px 0 0 #c64f3a; }
+    .job-link { display: inline-block; font-family: var(--font-head); font-size: 16px; letter-spacing: .02em; margin-bottom: 4px; }
+    .job-doc { font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .job-path { color: var(--muted); line-height: 1.4; word-break: break-word; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(0,0,0,.06); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; background: rgba(23,61,82,.08); color: var(--accent-alt); }
+    .status-running { background: rgba(40,93,118,.14); color: #153d52; }
+    .status-queued { background: rgba(23,61,82,.1); color: #163f53; }
+    .status-needs_review { background: rgba(214,139,31,.18); color: #7f5100; }
+    .status-ready, .status-succeeded { background: rgba(72,141,87,.15); color: #285b32; }
+    .status-failed, .status-blocked { background: rgba(198,79,58,.16); color: #7e2616; }
+    .stage-badge { background: rgba(0,0,0,.04); color: var(--muted); }
+    .attempt-kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+    .attempt-kind small { display: inline-block; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .code-pill, .text-pill { display: inline-flex; align-items: center; padding: 5px 8px; border-radius: 10px; background: rgba(255,255,255,.74); border: 1px solid rgba(184,157,125,.42); color: var(--ink); line-height: 1.35; }
+    .code-pill { font-family: var(--font-mono); font-size: 12px; }
+    .text-pill.warn { background: rgba(255,240,194,.7); }
+    .text-pill.err { background: rgba(255,220,212,.72); }
+    .manifest-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .table-link { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: rgba(23,61,82,.1); border: 1px solid rgba(23,61,82,.15); font-size: 13px; font-weight: 700; color: var(--accent-alt); white-space: nowrap; }
+    .table-link:hover { text-decoration: none; background: rgba(23,61,82,.16); }
+    .muted { color: var(--muted); }
+    .empty-state { padding: 28px; text-align: center; color: var(--muted); }
+    .data-grid-shell { display: grid; gap: 12px; }
+    .data-grid-toolbar { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+    .data-grid-toolbar .field { max-width: 360px; }
+    .data-grid-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .data-grid-tools .field { min-width: 140px; }
+    .table-wrap.data-grid-wrap { background: rgba(255,255,255,.6); }
+    .data-grid { min-width: 1280px; }
+    .col-btn { width: 100%; min-height: 48px; border: 0; background: transparent; padding: 11px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; font-size: inherit; font-weight: inherit; cursor: pointer; }
+    .col-btn:hover { background: rgba(23,61,82,.05); }
+    .col-btn.active { color: var(--accent-alt); }
+    .sort-indicator { opacity: .5; font-size: 12px; }
+    .col-btn.active .sort-indicator { opacity: 1; }
+    .grid-row-main.is-open { background: rgba(255,255,255,.7); }
+    .grid-row-main.is-hidden, .grid-detail-row.is-hidden { display: none; }
+    .row-toggle { width: 28px; height: 28px; border-radius: 999px; border: 1px solid rgba(184,157,125,.45); background: rgba(255,255,255,.88); color: var(--accent-alt); font-weight: 700; line-height: 1; cursor: pointer; flex: 0 0 auto; }
+    .row-toggle:hover { background: rgba(23,61,82,.08); }
+    .doc-cell { display: flex; gap: 10px; align-items: flex-start; }
+    .doc-stack { display: grid; gap: 4px; min-width: 0; }
+    .doc-subline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .doc-subline .text-pill { background: rgba(255,255,255,.88); }
+    .workflow-stack, .attempt-stack, .signal-stack, .artifact-stack, .timestamp-stack, .action-stack { display: grid; gap: 8px; }
+    .signal-stack { max-width: 280px; }
+    .code-pill.blocker-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .error-clip { max-width: 320px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+    .detail-toggle-cell { width: 42px; }
+    .detail-row-cell { padding: 0 14px 14px 14px; background: rgba(250,246,239,.72); }
+    .detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .detail-card { padding: 12px 13px; border-radius: 14px; background: rgba(255,255,255,.78); border: 1px solid rgba(184,157,125,.35); min-height: 100%; }
+    .detail-card .label { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; font-weight: 700; }
+    .detail-card .value { font-size: 13px; line-height: 1.45; word-break: break-word; }
+    .detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .grid-summary-count { color: var(--muted); font-size: 13px; }
+    .density-compact tbody td { padding-top: 10px; padding-bottom: 10px; }
+    .density-compact .badge { min-height: 22px; font-size: 11px; }
+    .density-compact .job-link { font-size: 15px; }
+    .density-comfortable tbody td { padding-top: 16px; padding-bottom: 16px; }
+    @media (max-width: 1480px) { .control-grid { grid-template-columns: minmax(560px, 1fr) minmax(0, 1fr); } }
+    @media (max-width: 1320px) { .control-grid { grid-template-columns: 1fr; } .showcase-layout { grid-template-columns: 1fr; } .terminal-body { height: 560px; } }
+    @media (max-width: 980px) { .enqueue-primary, .enqueue-secondary, .run-primary, .threshold-row, .model-row, .memory-row, .filters, .fresh-start-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .page-shell { padding: 18px 14px 28px; } .page-header { flex-direction: column; align-items: start; } .header-meta { text-align: left; min-width: 0; } .form-row, .filters, .enqueue-primary, .enqueue-secondary, .run-primary, .threshold-row, .model-row, .memory-row { grid-template-columns: 1fr; } .span-8, .span-6, .span-5, .span-4, .span-3, .span-2 { grid-column: span 6; } .checkbox-grid { grid-template-columns: 1fr; } .terminal-body { height: 420px; } .detail-grid { grid-template-columns: 1fr; } .data-grid-toolbar { align-items: stretch; } .data-grid-tools { width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">The Librarian Control Plane</p>
+        <h1>Corpus Dashboard</h1>
+        <p class="lede">Operate the librarian, tune stop conditions, and inspect the document queue without reading raw state blobs in every section.</p>
+      </div>
+      <div class="header-meta">
+        <div><strong>Visible jobs:</strong> {{ dashboard_stats.visible_jobs }}</div>
+        <div><strong>Showing:</strong> latest 200 by created time</div>
+        <div><strong>Default queue:</strong> {{ run_defaults.queue|default:"bulk" }}</div>
+      </div>
+    </header>
+
+    <section class="metrics-grid">
+      <div class="metric-card featured">
+        <span class="metric-label">Active Librarian</span>
+        <strong>{% if librarian.active and librarian.active.running %}Running{% elif librarian.latest %}Idle{% else %}Not Started{% endif %}</strong>
+        <div class="metric-subtle">{% if librarian.active %}{{ librarian.active.run_id|default:"-" }}{% elif librarian.latest %}last={{ librarian.latest.run_id|default:"-" }}{% else %}no run metadata yet{% endif %}</div>
+      </div>
+      <div class="metric-card"><span class="metric-label">Running</span><strong>{{ dashboard_stats.running }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Queued</span><strong>{{ dashboard_stats.queued }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Needs Review</span><strong>{{ dashboard_stats.needs_review }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Ready</span><strong>{{ dashboard_stats.ready }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Failed</span><strong>{{ dashboard_stats.failed }}</strong></div>
+      <div class="metric-card"><span class="metric-label">With Output PDF</span><strong>{{ dashboard_stats.with_output_pdf }}</strong></div>
+      <div class="metric-card"><span class="metric-label">With Review Package</span><strong>{{ dashboard_stats.with_review_package }}</strong></div>
+      <div class="metric-card"><span class="metric-label">Engine Requests</span><strong>{{ dashboard_stats.engine_feedback_open }}</strong></div>
+    </section>
+
+    {% if messages %}
+    <section class="message-stack">
+      {% for message in messages %}
+      <div class="message {% if message.tags == 'error' %}err{% elif message.tags == 'warning' %}warn{% else %}ok{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if showcase.exists %}
+    <section class="panel panel-pad" style="margin-bottom:18px;">
+      <div class="section-head">
+        <div><h2>{{ showcase.title }}</h2><p>{{ showcase.subtitle }}</p></div>
+      </div>
+      <div class="showcase-layout">
+        <div class="showcase-copy">
+          <div class="run-card">
+            <span class="label">What This Is</span>
+            <div class="value">A manually corrected `report.py`-first remediation for a real poster document. Use this as the current public-facing quality example, not the older librarian attempts for this job.</div>
+          </div>
+          <div class="run-card">
+            <span class="label">Artifacts</span>
+            <div class="value mono">{{ showcase.report_path }}</div>
+            <div class="value mono" style="margin-top:6px;">{{ showcase.pdf_path }}</div>
+          </div>
+          <div class="showcase-links">
+            <a class="btn btn-secondary" href="{{ showcase.pdf_uri }}">Open PDF</a>
+            <a class="btn btn-ghost" href="{{ showcase.report_uri }}">Open report.py</a>
+            <a class="btn btn-ghost" href="{{ showcase.html_uri }}">Open HTML</a>
+          </div>
+        </div>
+        <div class="showcase-grid">
+          <figure class="showcase-figure">
+            <img src="{{ showcase.source_image_data_url }}" alt="Source poster">
+            <figcaption>{{ showcase.source_label }}</figcaption>
+          </figure>
+          <figure class="showcase-figure">
+            <img src="{{ showcase.output_image_data_url }}" alt="Corrected Fullbleed output">
+            <figcaption>{{ showcase.output_label }}</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="control-grid">
+      <div class="panel panel-pad">
+        <div class="section-head"><div><h2>Controls</h2><p>Enqueue documents and launch the librarian with explicit stop conditions. The form reuses the active or last run values.</p></div></div>
+        <div class="panel-stack">
+          <div>
+            <div class="section-head"><div><h3>Enqueue Document</h3><p>Add a local source path or upload a PDF directly into the queue.</p></div></div>
+            <form method="post" action="/jobs/enqueue" enctype="multipart/form-data" class="form-grid">
+              {% csrf_token %}
+              <div class="form-row enqueue-primary">
+                <label class="field"><span>Source Path</span><input type="text" name="source_path" placeholder="local path or file:/// URI"></label>
+                <label class="field"><span>Queue</span><input type="text" name="queue" value="default" placeholder="queue"></label>
+                <label class="field"><span>Priority</span><input type="number" name="priority" value="100" min="0"></label>
+              </div>
+              <div class="form-row enqueue-secondary">
+                <label class="field"><span>Upload PDF</span><input type="file" name="source_file" accept=".pdf,application/pdf"></label>
+                <div class="field" style="justify-content:end;"><span>&nbsp;</span><button class="btn btn-secondary" type="submit">Enqueue Document</button></div>
+              </div>
+            </form>
+          </div>
+
+          <div>
+            <div class="section-head"><div><h3>Librarian Run</h3><p>Primary controls stay visible. Less-frequent knobs are grouped so the page remains readable.</p></div></div>
+            <form method="post" action="/jobs/librarian/start" class="form-grid">
+              {% csrf_token %}
+              <div class="form-row run-primary">
+                <label class="field"><span>Queue</span><input type="text" name="queue" value="{{ run_defaults.queue|default:'bulk' }}" placeholder="queue"></label>
+                <label class="field"><span>Limit</span><input type="number" name="limit" value="{{ run_defaults.limit|default:'0' }}" min="0"></label>
+                <label class="field"><span>Attempts / Touch</span><input type="number" name="attempts_per_touch" value="{{ run_defaults.attempts_per_touch|default:'2' }}" min="1"></label>
+                <label class="field"><span>Max Rendered Attempts</span><input type="number" name="max_attempts_until_ready" value="{{ run_defaults.max_attempts_until_ready|default:'0' }}" min="0"></label>
+                <label class="check compact-check"><input type="checkbox" name="stay_on_job_until_ready" value="1" {% if run_defaults.stay_on_job_until_ready %}checked{% endif %}><span>Stay Until Ready</span></label>
+              </div>
+              <details open>
+                <summary>Stop Conditions</summary>
+                <div class="details-body form-grid">
+                  <div class="checkbox-grid">
+                    <label class="check"><input type="checkbox" name="require_cav" value="1" {% if run_defaults.require_cav %}checked{% endif %}><span>Require CAV</span></label>
+                    <label class="check"><input type="checkbox" name="require_quality_passed" value="1" {% if run_defaults.require_quality_passed %}checked{% endif %}><span>Require Quality Passed</span></label>
+                    <label class="check"><input type="checkbox" name="require_pdf_ua_seed_ok" value="1" {% if run_defaults.require_pdf_ua_seed_ok %}checked{% endif %}><span>Require PDF/UA Seed OK</span></label>
+                    <label class="check"><input type="checkbox" name="require_non_fallback_authoring" value="1" {% if run_defaults.require_non_fallback_authoring %}checked{% endif %}><span>Require Non-Fallback Authoring</span></label>
+                    <label class="check"><input type="checkbox" name="require_scaffold_job_report" value="1" {% if run_defaults.require_scaffold_job_report %}checked{% endif %}><span>Require Scaffold <span class="mono">report.py</span></span></label>
+                    <label class="check"><input type="checkbox" name="verify_emit_jit" value="1" {% if run_defaults.verify_emit_jit %}checked{% endif %}><span>Emit Verify JIT</span></label>
+                  </div>
+                  <div class="form-row threshold-row">
+                    <label class="field"><span>Visual Similarity Min</span><input type="number" name="require_visual_similarity_min" value="{{ run_defaults.require_visual_similarity_min|default:'0.95' }}" min="0" max="1" step="0.01"></label>
+                    <label class="field"><span>Text Similarity Min</span><input type="number" name="require_text_similarity_min" value="{{ run_defaults.require_text_similarity_min|default:'0.97' }}" min="0" max="1" step="0.01"></label>
+                    <label class="field"><span>PMR Min</span><input type="number" name="require_pmr_score_min" value="{{ run_defaults.require_pmr_score_min }}" min="0" max="100" step="0.1" placeholder="optional"></label>
+                    <label class="field"><span>Early Stop Patience</span><input type="number" name="early_stop_patience" value="{{ run_defaults.early_stop_patience|default:'0' }}" min="0"></label>
+                    <label class="field"><span>Min Improvement</span><input type="number" name="early_stop_min_improvement" value="{{ run_defaults.early_stop_min_improvement|default:'0.0' }}" min="0" step="0.01"></label>
+                  </div>
+                </div>
+              </details>
+
+              <details>
+                <summary>Model Settings</summary>
+                <div class="details-body form-grid">
+                  <datalist id="codex-model-presets">
+                    <option value="gpt-5.4"></option>
+                    <option value="gpt-5.3-codex"></option>
+                    <option value="gpt-5.3-codex-spark"></option>
+                  </datalist>
+                  <div class="form-row model-row">
+                    <label class="field"><span>Orchestrator Provider</span><input type="text" name="orchestrator_provider" value="{{ run_defaults.orchestrator_provider|default:'codex-cli' }}"></label>
+                    <label class="field"><span>Orchestrator Model</span><input type="text" name="orchestrator_model" list="codex-model-presets" value="{{ run_defaults.orchestrator_model|default:'gpt-5.3-codex' }}"></label>
+                    <label class="field"><span>Librarian Model</span><input type="text" name="librarian_model" list="codex-model-presets" value="{{ run_defaults.librarian_model|default:'gpt-5.4' }}"></label>
+                    <label class="field"><span>Effort</span><select name="librarian_effort"><option value="low"{% if run_defaults.librarian_effort == 'low' %} selected{% endif %}>low</option><option value="medium"{% if run_defaults.librarian_effort == 'medium' %} selected{% endif %}>medium</option><option value="high"{% if run_defaults.librarian_effort == 'high' %} selected{% endif %}>high</option><option value="xhigh"{% if run_defaults.librarian_effort == 'xhigh' or not run_defaults.librarian_effort %} selected{% endif %}>xhigh</option></select></label>
+                  </div>
+                  <div class="checkbox-grid">
+                    <label class="check"><input type="checkbox" name="enable_orchestrator" value="1" {% if run_defaults.requested_enable_orchestrator %}checked{% endif %}><span>Request Orchestrator Stage</span></label>
+                    <label class="check"><input type="checkbox" name="skip_librarian_model" value="1" {% if run_defaults.skip_librarian_model %}checked{% endif %}><span>Skip Librarian Model</span></label>
+                  </div>
+                </div>
+              </details>
+
+              <details>
+                <summary>Memory Settings</summary>
+                <div class="details-body form-grid">
+                  <div class="form-row memory-row">
+                    <label class="field"><span>Top K</span><input type="number" name="memory_top_k" value="{{ run_defaults.memory_top_k|default:'8' }}" min="1"></label>
+                    <label class="field"><span>Max Events</span><input type="number" name="memory_max_events" value="{{ run_defaults.memory_max_events|default:'800' }}" min="100"></label>
+                    <label class="field"><span>Embedding Provider</span><input type="text" name="memory_embedding_provider" value="{{ run_defaults.memory_embedding_provider|default:'local' }}"></label>
+                    <label class="field"><span>Embedding Model</span><input type="text" name="memory_embedding_model" value="{{ run_defaults.memory_embedding_model }}" placeholder="optional"></label>
+                    <label class="field"><span>Bootstrap Root</span><input type="text" name="memory_bootstrap_root" value="{{ run_defaults.memory_bootstrap_root }}" placeholder="optional"></label>
+                    <label class="field"><span>Memory Path</span><input type="text" name="memory_path" value="{{ run_defaults.memory_path }}" placeholder="optional"></label>
+                    <label class="field"><span>Bootstrap Max Files</span><input type="number" name="memory_bootstrap_max_files" value="{{ run_defaults.memory_bootstrap_max_files|default:'160' }}" min="1"></label>
+                  </div>
+                  <div class="checkbox-grid">
+                    <label class="check"><input type="checkbox" name="memory_bootstrap_fullbleed_ui_kits" value="1" {% if run_defaults.memory_bootstrap_fullbleed_ui_kits %}checked{% endif %}><span>Bootstrap Fullbleed UI Kits</span></label>
+                    <label class="check"><input type="checkbox" name="memory_reset" value="1" {% if run_defaults.memory_reset %}checked{% endif %}><span>Reset Memory</span></label>
+                    <label class="check"><input type="checkbox" name="memory_disable_embeddings" value="1" {% if run_defaults.memory_disable_embeddings %}checked{% endif %}><span>Disable Embeddings</span></label>
+                    <label class="check"><input type="checkbox" name="memory_bootstrap_reset_source" value="1" {% if run_defaults.memory_bootstrap_reset_source %}checked{% endif %}><span>Bootstrap Reset Source</span></label>
+                  </div>
+                </div>
+              </details>
+
+              <div class="button-row"><button class="btn btn-primary" type="submit">Start Librarian</button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-stack">
+        <div class="panel panel-pad">
+          <div class="section-head">
+            <div><h2>Run Summary</h2><p>Active metadata, run files, and operator controls in one place.</p></div>
+            {% if librarian.active and librarian.active.running %}
+            <form method="post" action="/jobs/librarian/stop">{% csrf_token %}<button class="btn btn-ghost" type="submit" onclick="return window.confirm('Stop the active librarian run?');">Stop Librarian</button></form>
+            {% endif %}
+          </div>
+          {% if librarian.active %}
+          <div class="run-grid summary-grid">
+            <div class="run-card"><span class="label">Run ID</span><div class="value mono">{{ librarian.active.run_id|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">PID</span><div class="value mono">{{ librarian.active.pid|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">State</span><div class="value">{{ librarian.active.progress.state|default:"unknown" }}</div></div>
+            <div class="run-card"><span class="label">Progress</span><div class="value">{{ librarian.active.progress.processed_jobs|default:"0" }}/{{ librarian.active.progress.total_jobs|default:"0" }}</div></div>
+            <div class="run-card"><span class="label">Current Job</span><div class="value mono">{{ librarian.active.progress.current_job_id|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Current Attempt</span><div class="value">{{ librarian.active.progress.current_attempt_label|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Last Action</span><div class="value">{{ librarian.active.progress.last_action|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Components Promoted</span><div class="value">{{ librarian.active.progress.totals.components_promoted|default:"0" }}</div></div>
+          </div>
+          <div class="run-grid path-grid" style="margin-top:10px;">
+            <div class="run-card"><span class="label">Report</span><div class="value mono">{{ librarian.active.report_path|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Status</span><div class="value mono">{{ librarian.active.status_path|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Stdout</span><div class="value mono">{{ librarian.active.stdout_path|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Stderr</span><div class="value mono">{{ librarian.active.stderr_path|default:"-" }}</div></div>
+          </div>
+          {% elif librarian.latest %}
+          <div class="run-grid summary-grid">
+            <div class="run-card"><span class="label">Last Run</span><div class="value mono">{{ librarian.latest.run_id|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">State</span><div class="value">{{ librarian.latest.progress.state|default:"unknown" }}</div></div>
+            <div class="run-card"><span class="label">Processed</span><div class="value">{{ librarian.latest.progress.processed_jobs|default:"0" }}/{{ librarian.latest.progress.total_jobs|default:"0" }}</div></div>
+            <div class="run-card"><span class="label">Ready Marked</span><div class="value">{{ librarian.latest.progress.totals.ready_marked|default:"0" }}</div></div>
+            <div class="run-card"><span class="label">Components Promoted</span><div class="value">{{ librarian.latest.progress.totals.components_promoted|default:"0" }}</div></div>
+          </div>
+          <div class="run-grid path-grid" style="margin-top:10px;">
+            <div class="run-card"><span class="label">Report</span><div class="value mono">{{ librarian.latest.report_path|default:"-" }}</div></div>
+          </div>
+          {% else %}
+          <div class="run-card"><span class="label">No Active Run</span><div class="value">Start the librarian to populate live runtime state here.</div></div>
+          {% endif %}
+          <div class="run-card" style="margin-top:10px;">
+            <span class="label">Fresh Start</span>
+            <div class="value muted" style="margin-bottom:10px;">Reset attempt/task/artifact state cleanly before a new run. This preserves memory and engine feedback by default.</div>
+            <form method="post" action="/jobs/fresh-start" class="form-grid">
+              {% csrf_token %}
+              <div class="form-row fresh-start-row">
+                <label class="field"><span>Queue Scope</span><input type="text" name="queue_scope" value="{{ run_defaults.queue|default:'bulk' }}" placeholder="blank = all queues"></label>
+                <label class="check compact-check"><input type="hidden" name="keep_librarian_memory" value="0"><input type="checkbox" name="keep_librarian_memory" value="1" checked><span>Keep Memory</span></label>
+                <label class="check compact-check"><input type="hidden" name="keep_engine_feedback" value="0"><input type="checkbox" name="keep_engine_feedback" value="1"><span>Keep Engine Feedback</span></label>
+              </div>
+              <div class="button-row" style="margin-top:10px;">
+                <button class="btn btn-secondary" type="submit" onclick="return window.confirm('Run fresh start reset for the selected queue scope?');">Fresh Start</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="terminal-wrap">
+          <div class="terminal-head"><span>Librarian Live Terminal</span><span>auto-refresh 2s</span></div>
+          <pre id="librarian-terminal" class="terminal-body">Initializing live stream...</pre>
+        </div>
+
+        <div class="panel panel-pad">
+          <div class="section-head">
+            <div><h2>Engine Feedback</h2><p>Structured engine-facing frustrations and limitations collected by the librarian for handoff to the engine team.</p></div>
+            <div class="button-row">
+              <a class="btn btn-ghost" href="{{ engine_feedback.view_url }}">Open Feedback</a>
+              <a class="btn btn-ghost" href="{{ engine_feedback.export_md_url }}">Export Markdown</a>
+              <form method="post" action="/jobs/engine-feedback/clear" style="display:inline;">{% csrf_token %}<button class="btn btn-secondary" type="submit" onclick="return window.confirm('Clear the engine feedback ledger?');">Clear Engine Feedback</button></form>
+            </div>
+          </div>
+          <div class="run-grid summary-grid">
+            <div class="run-card"><span class="label">Open</span><div class="value">{{ engine_feedback.summary.open_count|default:"0" }}</div></div>
+            <div class="run-card"><span class="label">Observations</span><div class="value">{{ engine_feedback.summary.observation_count|default:"0" }}</div></div>
+            <div class="run-card"><span class="label">State</span><div class="value mono">{{ engine_feedback.summary.state_path|default:"-" }}</div></div>
+            <div class="run-card"><span class="label">Ledger</span><div class="value mono">{{ engine_feedback.summary.ledger_path|default:"-" }}</div></div>
+          </div>
+          {% if engine_feedback.recent %}
+          <div class="run-grid path-grid" style="margin-top:10px;">
+            {% for request in engine_feedback.recent %}
+            <div class="run-card">
+              <span class="label">{{ request.category|default:"uncategorized" }}</span>
+              <div class="value"><strong>{{ request.title|default:"Untitled" }}</strong></div>
+              <div class="value muted" style="margin-top:6px;">{{ request.summary|default:"-" }}</div>
+              <div class="value" style="margin-top:8px;">
+                <span class="badge stage-badge">{{ request.severity|default:"medium" }}</span>
+                <span class="badge stage-badge">seen {{ request.times_seen|default:"1" }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="run-card" style="margin-top:10px;"><span class="label">No Requests Yet</span><div class="value">The ledger is empty until the librarian records engine-facing gaps.</div></div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-pad">
+      <div class="section-head"><div><h2>Queue</h2><p>Filter the visible slice and scan jobs by status, current cycle or attempt, blocker codes, and latest authoring error.</p></div></div>
+      <form method="get" class="filters">
+        <label class="field span-3"><span>Status</span><select id="status" name="status"><option value="">all</option>{% for value, label in status_options %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+        <label class="field span-3"><span>Review Package</span><select id="has_review_package" name="has_review_package"><option value=""{% if not filters.has_review_package %} selected{% endif %}>all</option><option value="1"{% if filters.has_review_package == "1" %} selected{% endif %}>has package</option><option value="0"{% if filters.has_review_package == "0" %} selected{% endif %}>no package</option></select></label>
+        <label class="check compact-check span-3" style="align-self:end;"><input id="needs_review_only" type="checkbox" name="needs_review_only" value="1"{% if filters.needs_review_only %} checked{% endif %}><span>Needs Review Only</span></label>
+        <div class="field span-3" style="justify-content:end;"><span>&nbsp;</span><div class="filter-actions"><button class="btn btn-secondary" type="submit">Apply Filters</button><a class="btn btn-ghost" href="/">Reset</a></div></div>
+      </form>
+
+      <div class="data-grid-shell" style="margin-top: 14px;">
+        <div class="data-grid-toolbar">
+          <label class="field">
+            <span>Quick Search</span>
+            <input id="grid-quick-filter" type="text" placeholder="document id, filename, blockers, errors">
+          </label>
+          <div class="data-grid-tools">
+            <label class="field">
+              <span>Density</span>
+              <select id="grid-density">
+                <option value="comfortable">comfortable</option>
+                <option value="compact">compact</option>
+              </select>
+            </label>
+            <button class="btn btn-ghost" type="button" id="grid-expand-all">Expand All</button>
+            <button class="btn btn-ghost" type="button" id="grid-collapse-all">Collapse All</button>
+            <div class="grid-summary-count" id="grid-visible-count">{% if jobs %}{{ jobs|length }}{% else %}0{% endif %} rows</div>
+          </div>
+        </div>
+
+        <div class="table-wrap data-grid-wrap density-comfortable" id="job-grid-wrap">
+          {% if jobs %}
+          <table class="data-grid" id="job-grid">
+            <thead>
+              <tr>
+                <th class="detail-toggle-cell"></th>
+                <th><button type="button" class="col-btn" data-sort="document"><span>Document</span><span class="sort-indicator">↕</span></button></th>
+                <th><button type="button" class="col-btn" data-sort="workflow"><span>Workflow</span><span class="sort-indicator">↕</span></button></th>
+                <th><button type="button" class="col-btn" data-sort="current"><span>Current</span><span class="sort-indicator">↕</span></button></th>
+                <th><button type="button" class="col-btn" data-sort="signals"><span>Signals</span><span class="sort-indicator">↕</span></button></th>
+                <th><button type="button" class="col-btn" data-sort="artifacts"><span>Artifacts</span><span class="sort-indicator">↕</span></button></th>
+                <th><button type="button" class="col-btn" data-sort="updated"><span>Updated</span><span class="sort-indicator">↕</span></button></th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for job in jobs %}
+              <tr
+                class="state-{{ job.status }} grid-row-main"
+                data-row-group="job-{{ forloop.counter }}"
+                data-search="{{ job.id|lower }} {{ job.source_name|lower }} {{ job.source_uri_tail|lower }} {{ job.status|lower }} {{ job.queue|lower }} {{ job.latest_blocker_reason_codes|join:' '|lower }} {{ job.latest_authoring_error|lower }}"
+                data-sort-document="{{ job.source_name|lower }} {{ job.id|lower }}"
+                data-sort-workflow="{{ job.status|lower }} {{ job.queue|lower }} {{ job.priority }}"
+                data-sort-current="{{ job.current_attempt.attempt_number|default:'0' }}"
+                data-sort-signals="{{ job.latest_blocker_reason_codes|length }}{{ job.latest_authoring_error|yesno:'1,0' }}"
+                data-sort-artifacts="{% if job.latest_output_pdf_artifact %}2{% else %}0{% endif %}{% if job.latest_review_package_artifact %}1{% else %}0{% endif %}"
+                data-sort-updated="{{ job.updated_at|date:'U' }}"
+              >
+                <td class="detail-toggle-cell">
+                  <button
+                    type="button"
+                    class="row-toggle"
+                    data-row-toggle="job-{{ forloop.counter }}"
+                    aria-expanded="false"
+                    aria-controls="job-detail-{{ forloop.counter }}"
+                  >+</button>
+                </td>
+                <td>
+                  <div class="doc-cell">
+                    <div class="doc-stack">
+                      <a class="job-link" href="/jobs/{{ job.id }}">{{ job.id }}</a>
+                      <div class="job-doc">{{ job.source_name }}</div>
+                      <div class="job-path">{{ job.source_uri_tail }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="workflow-stack">
+                    <div>
+                      <span class="badge status-{{ job.status }}">{{ job.status }}</span>
+                      <span class="badge stage-badge">{{ job.next_stage|default:"-" }}</span>
+                    </div>
+                    <div class="doc-subline">
+                      <span class="text-pill">queue={{ job.queue|default:"-" }}</span>
+                      <span class="text-pill">priority={{ job.priority|default:"-" }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="attempt-stack">
+                    {% if job.current_attempt %}
+                    <div class="attempt-kind">
+                      <span class="badge stage-badge">{{ job.current_attempt_display.label|default:"Cycle" }}</span>
+                      <small>{{ job.current_attempt_display.detail|default:"-" }}</small>
+                    </div>
+                    <div>
+                      <span class="badge status-{{ job.current_attempt.status }}">{{ job.current_attempt.status }}</span>
+                      <span class="badge stage-badge">{{ job.current_attempt.stage|default:"-" }}</span>
+                    </div>
+                    {% if job.current_attempt_manifest.exists %}
+                    <div class="manifest-meta">
+                      <span class="code-pill">a={{ job.current_attempt_manifest.artifact_count }}</span>
+                      <span class="code-pill">r={{ job.current_attempt_manifest.runtime_path_count }}</span>
+                      <span class="code-pill">s={{ job.current_attempt_manifest.stage_summary_count }}</span>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <span class="muted">No active cycle</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="signal-stack">
+                    {% if job.latest_blocker_reason_codes %}
+                      {% for code in job.latest_blocker_reason_codes|slice:":3" %}
+                      <span class="code-pill blocker-pill">{{ code }}</span>
+                      {% endfor %}
+                      {% if job.latest_blocker_reason_codes|length > 3 %}
+                      <span class="text-pill">+{{ job.latest_blocker_reason_codes|length|add:"-3" }} more</span>
+                      {% endif %}
+                    {% else %}
+                    <span class="muted">No active blockers</span>
+                    {% endif %}
+                    {% if job.latest_authoring_error %}
+                    <div class="job-path error-clip">{{ job.latest_authoring_error }}</div>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="artifact-stack">
+                    {% if job.latest_output_pdf_artifact %}
+                    <a class="table-link" href="/api/artifacts/{{ job.latest_output_pdf_artifact.id }}/download">Output PDF</a>
+                    {% else %}
+                    <span class="text-pill warn">output missing</span>
+                    {% endif %}
+                    {% if job.latest_review_package_artifact %}
+                    <a class="table-link" href="/api/artifacts/{{ job.latest_review_package_artifact.id }}/download">Review Package</a>
+                    {% else %}
+                    <span class="text-pill">review package missing</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="timestamp-stack">
+                    <div>{{ job.updated_at|date:"M j, Y, g:i a" }}</div>
+                    <div class="muted">created {{ job.created_at|date:"M j, Y, g:i a" }}</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="action-stack">
+                    <a class="table-link" href="/jobs/{{ job.id }}">Open Job</a>
+                    {% if job.latest_output_pdf_artifact %}
+                    <a class="table-link" href="/api/artifacts/{{ job.latest_output_pdf_artifact.id }}/download">PDF</a>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              <tr class="grid-detail-row is-hidden" id="job-detail-{{ forloop.counter }}" data-row-detail="job-{{ forloop.counter }}" hidden>
+                <td colspan="8" class="detail-row-cell">
+                  <div class="detail-grid">
+                    <div class="detail-card">
+                      <span class="label">Source</span>
+                      <div class="value mono">{{ job.source_uri_tail }}</div>
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">Current Manifest</span>
+                      {% if job.current_attempt_manifest.exists %}
+                      <div class="value mono">{{ job.current_attempt_manifest.path }}</div>
+                      <div class="value" style="margin-top:8px;">{{ job.current_attempt_manifest.stage_names|join:", " }}</div>
+                      {% else %}
+                      <div class="value muted">No current manifest</div>
+                      {% endif %}
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">All Blockers</span>
+                      <div class="value">
+                        {% if job.latest_blocker_reason_codes %}
+                          {% for code in job.latest_blocker_reason_codes %}
+                          <span class="code-pill blocker-pill">{{ code }}</span>
+                          {% endfor %}
+                        {% else %}
+                        <span class="muted">No active blockers</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">Last Error</span>
+                      {% if job.latest_authoring_error %}
+                      <div class="value">{{ job.latest_authoring_error }}</div>
+                      {% else %}
+                      <div class="value muted">-</div>
+                      {% endif %}
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">Artifacts</span>
+                      <div class="detail-actions">
+                        {% if job.latest_output_pdf_artifact %}
+                        <a class="table-link" href="/api/artifacts/{{ job.latest_output_pdf_artifact.id }}/download">Output PDF</a>
+                        {% endif %}
+                        {% if job.latest_review_package_artifact %}
+                        <a class="table-link" href="/api/artifacts/{{ job.latest_review_package_artifact.id }}/download">Review Package</a>
+                        {% endif %}
+                        <a class="table-link" href="/jobs/{{ job.id }}">Job Detail</a>
+                      </div>
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">Workflow State</span>
+                      <div class="value">
+                        <span class="badge status-{{ job.status }}">{{ job.status }}</span>
+                        <span class="badge stage-badge">{{ job.next_stage|default:"-" }}</span>
+                      </div>
+                      <div class="value" style="margin-top:8px;">queue={{ job.queue|default:"-" }}, priority={{ job.priority|default:"-" }}</div>
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">Current Attempt</span>
+                      <div class="value">
+                        {% if job.current_attempt %}
+                        {{ job.current_attempt_display.label|default:"Cycle" }} {{ job.current_attempt_display.detail|default:"-" }}<br>
+                        status={{ job.current_attempt.status }} stage={{ job.current_attempt.stage|default:"-" }}
+                        {% else %}
+                        <span class="muted">No active cycle</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                    <div class="detail-card">
+                      <span class="label">Timestamps</span>
+                      <div class="value">updated {{ job.updated_at|date:"M j, Y, g:i a" }}</div>
+                      <div class="value">created {{ job.created_at|date:"M j, Y, g:i a" }}</div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty-state">No jobs match the current filters.</div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const terminalEl = document.getElementById("librarian-terminal");
+    const gridTable = document.getElementById("job-grid");
+    const gridWrap = document.getElementById("job-grid-wrap");
+    const gridQuickFilter = document.getElementById("grid-quick-filter");
+    const gridDensity = document.getElementById("grid-density");
+    const gridExpandAll = document.getElementById("grid-expand-all");
+    const gridCollapseAll = document.getElementById("grid-collapse-all");
+    const gridVisibleCount = document.getElementById("grid-visible-count");
+    const sortButtons = gridTable ? Array.from(gridTable.querySelectorAll("[data-sort]")) : [];
+    const gridState = {
+      sortKey: null,
+      sortDir: 1,
+    };
+
+    function boolText(value) {
+      return value ? "true" : "false";
+    }
+
+    function getRowGroups() {
+      if (!gridTable) {
+        return [];
+      }
+      return Array.from(gridTable.querySelectorAll("tbody tr.grid-row-main")).map((row) => {
+        const groupId = row.dataset.rowGroup || "";
+        const detail = groupId
+          ? gridTable.querySelector(`tbody tr.grid-detail-row[data-row-detail="${groupId}"]`)
+          : null;
+        const toggle = row.querySelector("[data-row-toggle]");
+        return { row, detail, toggle };
+      });
+    }
+
+    function parseSortValue(value) {
+      if (value === undefined || value === null) {
+        return "";
+      }
+      const text = String(value).trim();
+      if (/^-?\d+(?:\.\d+)?$/.test(text)) {
+        return Number(text);
+      }
+      return text.toLowerCase();
+    }
+
+    function compareSortValues(left, right) {
+      const a = parseSortValue(left);
+      const b = parseSortValue(right);
+      if (typeof a === "number" && typeof b === "number") {
+        return a - b;
+      }
+      return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+    }
+
+    function updateVisibleCount() {
+      if (!gridVisibleCount || !gridTable) {
+        return;
+      }
+      const visible = Array.from(gridTable.querySelectorAll("tbody tr.grid-row-main")).filter(
+        (row) => !row.classList.contains("is-hidden"),
+      ).length;
+      gridVisibleCount.textContent = `${visible} row${visible === 1 ? "" : "s"}`;
+    }
+
+    function setRowExpanded(group, expanded) {
+      if (!group || !group.row || !group.detail || !group.toggle) {
+        return;
+      }
+      group.row.classList.toggle("is-open", expanded);
+      group.detail.hidden = !expanded;
+      group.detail.classList.toggle("is-hidden", !expanded);
+      group.toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+      group.toggle.textContent = expanded ? "−" : "+";
+    }
+
+    function syncSortButtons() {
+      for (const button of sortButtons) {
+        const isActive = button.dataset.sort === gridState.sortKey;
+        const indicator = button.querySelector(".sort-indicator");
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-sort", isActive ? (gridState.sortDir === 1 ? "ascending" : "descending") : "none");
+        if (indicator) {
+          indicator.textContent = isActive ? (gridState.sortDir === 1 ? "↑" : "↓") : "↕";
+        }
+      }
+    }
+
+    function applyGridState() {
+      if (!gridTable) {
+        return;
+      }
+      const tbody = gridTable.querySelector("tbody");
+      const groups = getRowGroups();
+      const query = gridQuickFilter ? gridQuickFilter.value.trim().toLowerCase() : "";
+
+      if (gridState.sortKey) {
+        groups.sort((left, right) => {
+          const leftValue = left.row.dataset[`sort${gridState.sortKey.charAt(0).toUpperCase()}${gridState.sortKey.slice(1)}`] || "";
+          const rightValue = right.row.dataset[`sort${gridState.sortKey.charAt(0).toUpperCase()}${gridState.sortKey.slice(1)}`] || "";
+          return compareSortValues(leftValue, rightValue) * gridState.sortDir;
+        });
+        for (const group of groups) {
+          tbody.appendChild(group.row);
+          if (group.detail) {
+            tbody.appendChild(group.detail);
+          }
+        }
+      }
+
+      for (const group of groups) {
+        const haystack = String(group.row.dataset.search || "");
+        const matches = !query || haystack.includes(query);
+        group.row.classList.toggle("is-hidden", !matches);
+        if (group.detail) {
+          const expanded = group.toggle && group.toggle.getAttribute("aria-expanded") === "true";
+          group.detail.classList.toggle("is-hidden", !matches || !expanded);
+          group.detail.hidden = !matches || !expanded;
+        }
+      }
+
+      syncSortButtons();
+      updateVisibleCount();
+    }
+
+    function pushSection(lines, title, items) {
+      lines.push(`== ${title} ==`);
+      if (!items || !items.length) {
+        lines.push("(none)");
+      } else {
+        for (const item of items) {
+          lines.push(String(item));
+        }
+      }
+      lines.push("");
+    }
+
+    function summarizeTask(task) {
+      if (!task || typeof task !== "object") {
+        return "-";
+      }
+      const name = String(task.name || "-");
+      const status = String(task.status || "-");
+      const stage = String(task.stage || "-");
+      const retryCount = Number(task.retry_count || 0);
+      const maxRetries = Number(task.max_retries || 0);
+      return `${name} [${status}] stage=${stage} retry=${retryCount}/${maxRetries}`;
+    }
+
+    function renderTerminal(payload) {
+      const target = payload && payload.target ? payload.target : {};
+      const progress = target && target.progress ? target.progress : {};
+      const totals = progress && progress.totals ? progress.totals : {};
+      const currentTasks = Array.isArray(progress.current_tasks) ? progress.current_tasks : [];
+      const stopConditions = [];
+      const maybeNumber = (value) => value !== undefined && value !== null && String(value).trim() !== "";
+
+      if ("require_cav" in target) stopConditions.push(`cav=${boolText(!!target.require_cav)}`);
+      if ("require_quality_passed" in target) stopConditions.push(`quality=${boolText(!!target.require_quality_passed)}`);
+      if ("require_pdf_ua_seed_ok" in target) stopConditions.push(`pdfua=${boolText(!!target.require_pdf_ua_seed_ok)}`);
+      if (maybeNumber(target.require_visual_similarity_min)) stopConditions.push(`visual>=${target.require_visual_similarity_min}`);
+      if (maybeNumber(target.require_text_similarity_min)) stopConditions.push(`text>=${target.require_text_similarity_min}`);
+      if (maybeNumber(target.require_pmr_score_min)) stopConditions.push(`pmr>=${target.require_pmr_score_min}`);
+      if (maybeNumber(target.early_stop_patience)) stopConditions.push(`patience=${target.early_stop_patience}`);
+      if (maybeNumber(target.early_stop_min_improvement)) stopConditions.push(`min_delta=${target.early_stop_min_improvement}`);
+
+      const lines = [];
+      lines.push("== Librarian Status ==");
+      lines.push(`running: ${boolText(!!payload.running)}`);
+      lines.push(`run_id: ${target.run_id || "-"}`);
+      lines.push(`pid: ${target.pid || "-"}`);
+      lines.push(`state: ${(progress.state || target.state || "-")}`);
+      lines.push(`phase: ${progress.phase || "-"}`);
+      lines.push(`queue: ${target.queue || "-"}`);
+      lines.push(`progress: ${progress.processed_jobs || 0}/${progress.total_jobs || 0}`);
+      lines.push(`current_job: ${progress.current_job_id || "-"}`);
+      lines.push(`current_cycle: ${progress.current_cycle_number || "-"}`);
+      lines.push(`current_render_attempt: ${progress.current_render_attempt_number || "-"}`);
+      lines.push(`current_label: ${progress.current_attempt_label || "-"}`);
+      lines.push(`current_task: ${progress.current_task_name || "-"}`);
+      lines.push(`last_action: ${progress.last_action || "-"}`);
+      lines.push(`ready_marked: ${totals.ready_marked || 0}`);
+      lines.push(`iterated_not_ready: ${totals.iterated_not_ready || 0}`);
+      lines.push(`iteration_error: ${totals.iteration_error || 0}`);
+      lines.push(`components_promoted: ${totals.components_promoted || 0}`);
+      const engineFeedback = payload && payload.engine_feedback ? payload.engine_feedback : {};
+      const engineSummary = engineFeedback && engineFeedback.summary ? engineFeedback.summary : {};
+      lines.push(`engine_feedback_open: ${engineSummary.open_count || 0}`);
+      lines.push(`engine_feedback_observations: ${engineSummary.observation_count || 0}`);
+      if (engineSummary.state_path) lines.push(`engine_feedback: ${engineSummary.state_path}`);
+      if (stopConditions.length) {
+        lines.push(`stop_conditions: ${stopConditions.join(", ")}`);
+      }
+      lines.push(`report: ${target.report_path || "-"}`);
+      lines.push(`status: ${target.status_path || "-"}`);
+      lines.push(`stdout: ${target.stdout_path || "-"}`);
+      lines.push(`stderr: ${target.stderr_path || "-"}`);
+      lines.push("");
+
+      pushSection(lines, "current tasks", currentTasks.map(summarizeTask));
+      pushSection(lines, "events (tail)", payload.events_tail || []);
+      pushSection(lines, "stdout (tail)", payload.stdout_tail || []);
+      pushSection(lines, "stderr (tail)", payload.stderr_tail || []);
+
+      const stickToBottom =
+        terminalEl.scrollTop + terminalEl.clientHeight >= terminalEl.scrollHeight - 32;
+      terminalEl.textContent = lines.join("\n");
+      if (stickToBottom) {
+        terminalEl.scrollTop = terminalEl.scrollHeight;
+      }
+    }
+
+    async function refreshTerminal() {
+      try {
+        const response = await fetch("/jobs/librarian/status", {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw new Error(`status=${response.status}`);
+        }
+        const payload = await response.json();
+        renderTerminal(payload);
+      } catch (error) {
+        terminalEl.textContent = `== Librarian Status ==\nfetch_error: ${error}\n`;
+      }
+    }
+
+    refreshTerminal();
+    window.setInterval(refreshTerminal, 2000);
+
+    if (gridTable) {
+      for (const group of getRowGroups()) {
+        setRowExpanded(group, false);
+        if (group.toggle) {
+          group.toggle.addEventListener("click", () => {
+            const expanded = group.toggle.getAttribute("aria-expanded") === "true";
+            setRowExpanded(group, !expanded);
+          });
+        }
+      }
+
+      for (const button of sortButtons) {
+        button.addEventListener("click", () => {
+          const key = button.dataset.sort || null;
+          if (!key) {
+            return;
+          }
+          if (gridState.sortKey === key) {
+            gridState.sortDir = gridState.sortDir === 1 ? -1 : 1;
+          } else {
+            gridState.sortKey = key;
+            gridState.sortDir = key === "updated" ? -1 : 1;
+          }
+          applyGridState();
+        });
+      }
+
+      if (gridQuickFilter) {
+        gridQuickFilter.addEventListener("input", applyGridState);
+      }
+
+      if (gridDensity && gridWrap) {
+        gridDensity.addEventListener("change", () => {
+          gridWrap.classList.remove("density-compact", "density-comfortable");
+          gridWrap.classList.add(gridDensity.value === "compact" ? "density-compact" : "density-comfortable");
+        });
+      }
+
+      if (gridExpandAll) {
+        gridExpandAll.addEventListener("click", () => {
+          for (const group of getRowGroups()) {
+            if (!group.row.classList.contains("is-hidden")) {
+              setRowExpanded(group, true);
+            }
+          }
+        });
+      }
+
+      if (gridCollapseAll) {
+        gridCollapseAll.addEventListener("click", () => {
+          for (const group of getRowGroups()) {
+            setRowExpanded(group, false);
+          }
+        });
+      }
+
+      applyGridState();
+    }
+  </script>
+</body>
+</html>

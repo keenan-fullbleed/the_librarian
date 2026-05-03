@@ -1,0 +1,16 @@
+{
+  "schema": "org.the_librarian.sample_manifest.v1",
+  "documents": [
+    {
+      "id": "sample-001",
+      "relative_path": "pdfs/sample-001.pdf",
+      "source_repository": "sample_repository",
+      "doc_type": "form",
+      "pages": 1,
+      "scanned_likely": false,
+      "metadata": {
+        "title": "Sample form"
+      }
+    }
+  ]
+}

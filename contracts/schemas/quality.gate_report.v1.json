@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "org.the_librarian.quality_gate_report.v1",
+  "title": "The Librarian Quality Gate Report v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "job_id",
+    "attempt_id",
+    "stage",
+    "created_ts",
+    "overall_status",
+    "gate_results",
+    "scores",
+    "summary"
+  ],
+  "properties": {
+    "schema": {
+      "const": "org.the_librarian.quality_gate_report.v1"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "attempt_id": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "verify",
+        "parity"
+      ]
+    },
+    "created_ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "overall_status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "needs_review",
+        "failed"
+      ]
+    },
+    "gate_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "gate_name",
+          "status"
+        ],
+        "properties": {
+          "gate_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "warn",
+              "skip"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "major",
+              "minor",
+              "info"
+            ]
+          },
+          "issue_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string"
+          },
+          "artifact_path": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "scores": {
+      "type": "object",
+      "required": [
+        "total",
+        "parity",
+        "a11y"
+      ],
+      "properties": {
+        "total": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "parity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "a11y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "pass_count",
+        "warn_count",
+        "fail_count",
+        "skip_count",
+        "total_issue_count"
+      ],
+      "properties": {
+        "pass_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "warn_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fail_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skip_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_issue_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "text_similarity_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "visual_similarity_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "a11y_issue_budget": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

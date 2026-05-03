@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "org.the_librarian.obs.stage_result.v1",
+  "title": "The Librarian Stage Result v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "run_id",
+    "job_id",
+    "attempt_id",
+    "stage",
+    "started_ts",
+    "ended_ts",
+    "duration_ms",
+    "status",
+    "gate_results",
+    "outputs"
+  ],
+  "properties": {
+    "schema": {
+      "const": "org.the_librarian.obs.stage_result.v1"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "attempt_id": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "analysis",
+        "transcription",
+        "compose",
+        "render",
+        "verify",
+        "parity",
+        "publish",
+        "review",
+        "ingest"
+      ]
+    },
+    "started_ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ended_ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "needs_review"
+      ]
+    },
+    "score_total": {
+      "type": "number"
+    },
+    "score_a11y": {
+      "type": "number"
+    },
+    "score_parity": {
+      "type": "number"
+    },
+    "gate_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "gate_name",
+          "status"
+        ],
+        "properties": {
+          "gate_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "warn",
+              "skip"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "major",
+              "minor",
+              "info"
+            ]
+          },
+          "issue_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "artifact_path": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "path",
+          "sha256",
+          "bytes"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mime": {
+            "type": "string"
+          },
+          "schema_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

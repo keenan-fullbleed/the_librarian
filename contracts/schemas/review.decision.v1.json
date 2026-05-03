@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "org.the_librarian.review_decision.v1",
+  "title": "The Librarian Review Decision v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "decision_id",
+    "job_id",
+    "attempt_id",
+    "decision",
+    "note",
+    "next_stage",
+    "resulting_status",
+    "actor",
+    "decided_ts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "org.the_librarian.review_decision.v1"
+    },
+    "decision_id": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{12,64}$"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "attempt_id": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "reject"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "next_stage": {
+      "type": "string",
+      "enum": [
+        "ingest",
+        "analysis",
+        "verify",
+        "review"
+      ]
+    },
+    "resulting_status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "failed",
+        "needs_review"
+      ]
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decided_ts": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

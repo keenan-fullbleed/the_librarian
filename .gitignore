@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.sqlite3
+*.log
+.DS_Store
+
+control_plane/db.sqlite3
+control_plane/runtime/
+control_plane/.env
+control_plane/.env.*
+!control_plane/.env.example

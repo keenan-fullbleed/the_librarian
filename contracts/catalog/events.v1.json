@@ -1,0 +1,59 @@
+{
+  "schema": "org.the_librarian.obs.events_catalog.v1",
+  "version": "1.0.0",
+  "events": [
+    {
+      "event_name": "run.started",
+      "stage": "orchestration",
+      "required_metrics": [
+        "target_jobs"
+      ]
+    },
+    {
+      "event_name": "run.completed",
+      "stage": "orchestration",
+      "required_metrics": [
+        "duration_ms",
+        "success_count",
+        "failure_count"
+      ]
+    },
+    {
+      "event_name": "job.started",
+      "stage": "ingest",
+      "required_metrics": []
+    },
+    {
+      "event_name": "job.completed",
+      "stage": "ingest",
+      "required_metrics": [
+        "duration_ms",
+        "bytes_out"
+      ]
+    },
+    {
+      "event_name": "job.failed",
+      "stage": "ingest",
+      "required_metrics": []
+    },
+    {
+      "event_name": "task.started",
+      "stage": "unknown",
+      "required_metrics": []
+    },
+    {
+      "event_name": "task.completed",
+      "stage": "unknown",
+      "required_metrics": [
+        "duration_ms"
+      ]
+    },
+    {
+      "event_name": "task.failed",
+      "stage": "unknown",
+      "required_metrics": [
+        "duration_ms"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "org.the_librarian.orchestrator_plan.v1",
+  "title": "The Librarian Orchestrator Plan v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "plan_id",
+    "provider",
+    "model",
+    "job_id",
+    "attempt_id",
+    "summary",
+    "priority_actions",
+    "risk_flags",
+    "next_stage_recommendation",
+    "confidence",
+    "created_ts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "org.the_librarian.orchestrator_plan.v1"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{12,64}$"
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "claude",
+        "codex"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "attempt_id": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "priority_actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "risk_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "rationale"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocker",
+              "major",
+              "minor",
+              "info"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "next_stage_recommendation": {
+      "type": "string",
+      "enum": [
+        "verify",
+        "review"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "created_ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tokens_in": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "tokens_out": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "raw_response_excerpt": {
+      "type": "string"
+    },
+    "generated_by": {
+      "type": "string",
+      "enum": [
+        "model",
+        "fallback"
+      ]
+    },
+    "source_name": {
+      "type": "string"
+    },
+    "analysis_schema": {
+      "type": "string"
+    },
+    "analysis_ok": {
+      "type": "boolean"
+    },
+    "authoring": {
+      "type": "object",
+      "required": [
+        "cav_generated",
+        "html_chars",
+        "css_chars",
+        "html_sha256",
+        "css_sha256"
+      ],
+      "properties": {
+        "cav_generated": {
+          "type": "boolean"
+        },
+        "html_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "css_chars": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "html_sha256": {
+          "type": "string"
+        },
+        "css_sha256": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

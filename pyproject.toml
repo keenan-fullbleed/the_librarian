@@ -1,0 +1,23 @@
+[project]
+name = "the-librarian"
+version = "0.1.0"
+description = "Open-source control plane for batch PDF accessibility remediation."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-only" }
+authors = [
+  { name = "The Librarian Contributors" }
+]
+dependencies = [
+  "Django==5.0.4",
+  "djangorestframework==3.15.1",
+  "jsonschema==4.23.0",
+  "python-dotenv==1.0.1"
+]
+
+[project.urls]
+Homepage = "https://example.invalid/the-librarian"
+Issues = "https://example.invalid/the-librarian/issues"
+
+[tool.django]
+settings-module = "librarian_cp.settings"
