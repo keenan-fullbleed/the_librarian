@@ -11,3 +11,4 @@ control_plane/runtime/
 control_plane/.env
 control_plane/.env.*
 !control_plane/.env.example
+docs/MIGRATION_PLAN.md

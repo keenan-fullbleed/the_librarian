@@ -34,7 +34,7 @@ Turn the original MVP implementation into a standalone open-source project named
 
 ## Follow-Up Work
 
-- Decide whether the public repository should keep AGPL only or add a contributor license policy.
+- Add contributor/license policy notes if needed before broader public release.
 - Add a minimal synthetic PDF fixture set that can be redistributed.
 - Add CI for `python manage.py test` with mocked Fullbleed/Codex/Claude calls.
 - Split the long service module into pipeline, scaffold, parity, and orchestration modules.

@@ -280,4 +280,8 @@ It is also not a general-purpose PDF editor. The preferred path is accessible re
 
 ## License
 
-The Librarian is distributed under `AGPL-3.0-only`. Fullbleed remains a separate dependency with its own license terms.
+The Librarian source is distributed under the MIT License.
+
+Fullbleed remains a separate dependency/reference with its own
+AGPL-3.0/commercial license terms. This repository does not vendor Fullbleed or
+grant rights to Fullbleed beyond the license you separately receive for it.

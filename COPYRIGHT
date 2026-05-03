@@ -1,8 +1,9 @@
-SPDX-License-Identifier: AGPL-3.0-only
+SPDX-License-Identifier: MIT
 
 The Librarian
-Copyright (C) 2026 The Librarian Contributors
+Copyright (c) 2026 The Librarian Contributors
 
-This project is licensed under AGPL-3.0-only. See LICENSE.
+This project is licensed under the MIT License. See LICENSE.
 
-Fullbleed is an external dependency/reference and is governed by its own license.
+Fullbleed is an external dependency/reference and is governed by its own
+AGPL-3.0/commercial license terms.

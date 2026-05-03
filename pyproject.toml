@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Open-source control plane for batch PDF accessibility remediation."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "AGPL-3.0-only" }
+license = { text = "MIT" }
 authors = [
   { name = "The Librarian Contributors" }
 ]
